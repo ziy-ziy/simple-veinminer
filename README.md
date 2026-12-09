@@ -21,7 +21,8 @@
   - 是否合并方块与经验掉落；
   - 是否显示方块描边；
   - 是否开启树叶快速腐烂（默认关闭）；
-  - 是否开启斧头连锁去皮（默认关闭）。
+  - 是否开启斧头连锁去皮（默认关闭）；
+  - 连锁成熟农作物并种植（开发中，按钮暂不可用）。
 
 配置保存在全局的 `config/simple-veinminer.json`，对所有存档统一生效。
 
@@ -29,7 +30,7 @@
 
 # Simple Veinminer
 
-A vein-mining mod that supports four modes: Default, Area, Line, and Strip. It comes with a global configuration screen for adjustments.
+A vein-mining mod that supports four modes: Default, Area, linear, and dehulled. It comes with a global configuration screen for adjustments.
 
 ## Features
 
@@ -48,5 +49,6 @@ A vein-mining mod that supports four modes: Default, Area, Line, and Strip. It c
   - Whether to render block outlines.
   - Whether to enable fast leaf decay (off by default).
   - Whether to enable axe strip vein-mining (off by default).
+  - Chain-harvest mature crops and replant (WIP; the button is currently disabled).
 
 Settings are saved globally in `config/simple-veinminer.json` and apply to all worlds.
