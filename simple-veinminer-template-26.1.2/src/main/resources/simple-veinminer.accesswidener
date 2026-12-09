@@ -1,0 +1,7 @@
+accessWidener v2 official
+
+# 允许模组创建自定义 RenderType（用于关闭深度测试的描边）。
+accessible method net/minecraft/client/renderer/rendertype/RenderType create (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)Lnet/minecraft/client/renderer/rendertype/RenderType;
+
+# 读取斧头的可去皮方块表，用于判断某个方块能否连锁去皮。
+accessible field net/minecraft/world/item/AxeItem STRIPPABLES Ljava/util/Map;

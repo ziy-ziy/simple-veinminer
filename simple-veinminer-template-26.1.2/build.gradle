@@ -1,0 +1,81 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	// 在这里添加用于获取依赖构件的仓库。
+	// 只有在你需要依赖其他模组时才应该这样做，因为
+	// Loom 会自动添加下载 Minecraft 和所需库的 maven 仓库。
+	// 仓库的更多信息见 https://docs.gradle.org/current/userguide/declaring_repositories.html
+
+	// 可选依赖 Mod Menu 的仓库；用于在安装 Mod Menu 时提供配置界面入口。
+	maven {
+		name = "TerraformersMC"
+		url = "https://maven.terraformersmc.com/releases/"
+	}
+}
+
+loom {
+	// 自定义"透过方块可见"的线条渲染类型需要访问 RenderType.create。
+	accessWidenerPath = file("src/main/resources/simple-veinminer.accesswidener")
+}
+
+dependencies {
+	// 版本号请查看 gradle.properties 文件
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API。严格来说它是可选的，但通常还是建议加上。
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Mod Menu（可选）：只在编译时提供 API，不安装 Mod Menu 时模组照常运行。
+	compileOnly "com.terraformersmc:modmenu:18.0.2"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// 如果存在 sourcesJar，Loom 会自动把它挂到 RemapSourcesJar 任务和 "build" 任务上。
+	// 如果删除这一行，就不会生成源码包。
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+// 配置 maven 发布
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// 关于如何配置发布，见 https://docs.gradle.org/current/userguide/publishing_maven.html
+	repositories {
+		// 在这里添加用于发布的仓库。
+		// 注意：这个块与顶层的仓库块作用不同。
+		// 这里的仓库用于发布你的构件，而不是获取依赖。
+	}
+}
