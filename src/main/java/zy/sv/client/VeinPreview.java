@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,15 +49,8 @@ public final class VeinPreview {
 		BlockState originState = level.getBlockState(origin);
 
 		// 与服务端连锁前相同的基本检查。
+		// 服务端不要求手持正确工具，所以这里也不检查工具，保持预览与实际连锁一致。
 		if (originState.isAir() || originState.getDestroySpeed(level, origin) < 0.0F) {
-			return List.of();
-		}
-
-		ItemStack tool = client.player.getMainHandItem();
-
-		if (!client.player.isCreative()
-				&& originState.requiresCorrectToolForDrops()
-				&& !tool.isCorrectToolForDrops(originState)) {
 			return List.of();
 		}
 

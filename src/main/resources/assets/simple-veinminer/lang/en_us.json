@@ -14,6 +14,7 @@
 	"screen.simple-veinminer.config.leaf_decay.off": "Fast leaf decay: Off",
 	"screen.simple-veinminer.config.axe_strip.on": "Chain axe stripping: On",
 	"screen.simple-veinminer.config.axe_strip.off": "Chain axe stripping: Off",
+	"screen.simple-veinminer.config.crop_cycle": "Chain-harvest mature crops and replant: WIP",
 	"screen.simple-veinminer.config.area_size": "Area size: %sx%s",
 	"screen.simple-veinminer.config.save": "Save",
 	"screen.simple-veinminer.config.cancel": "Cancel",

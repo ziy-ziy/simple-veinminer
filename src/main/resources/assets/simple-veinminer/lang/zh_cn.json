@@ -14,6 +14,7 @@
 	"screen.simple-veinminer.config.leaf_decay.off": "树叶快速腐烂：关",
 	"screen.simple-veinminer.config.axe_strip.on": "斧头连锁去皮：开",
 	"screen.simple-veinminer.config.axe_strip.off": "斧头连锁去皮：关",
+	"screen.simple-veinminer.config.crop_cycle": "连锁成熟农作物并种植：开发中",
 	"screen.simple-veinminer.config.area_size": "区域大小：%sx%s",
 	"screen.simple-veinminer.config.save": "保存",
 	"screen.simple-veinminer.config.cancel": "取消",

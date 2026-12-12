@@ -21,6 +21,7 @@ import zy.sv.network.VeinMineConfigPayload;
  *     <li>是否绘制方块描边；</li>
  *     <li>破坏原木后是否让树叶快速腐烂；</li>
  *     <li>是否开启斧头连锁去皮；</li>
+ *     <li>连锁成熟农作物并种植（开发中的占位按钮）；</li>
  *     <li>区域模式的大小（3x3、5x5、9x9）。</li>
  * </ul>
  *
@@ -85,7 +86,7 @@ public class VeinMinerConfigScreen extends Screen {
 
 	/** 内容区域的起始 y 坐标；窗口更大时整体下移，保持大致居中。 */
 	private int contentTop() {
-		return Math.max(12, this.height / 2 - 104);
+		return Math.max(8, this.height / 2 - 116);
 	}
 
 	@Override
@@ -159,10 +160,20 @@ public class VeinMinerConfigScreen extends Screen {
 				.build();
 		this.addRenderableWidget(this.axeStripButton);
 
+		// 连锁成熟农作物并种植：功能尚在开发中，按钮置灰不可点击。
+		Button cropCycleButton = Button.builder(
+						Component.translatable("screen.simple-veinminer.config.crop_cycle"),
+						button -> {
+						})
+				.bounds(left, contentTop + 174, contentWidth, WIDGET_HEIGHT)
+				.build();
+		cropCycleButton.active = false;
+		this.addRenderableWidget(cropCycleButton);
+
 		this.setInitialFocus(this.maxBlocksBox);
 
 		// 保存 / 取消按钮。
-		int buttonY = contentTop + 188;
+		int buttonY = contentTop + 212;
 		int buttonWidth = (contentWidth - 8) / 2;
 
 		this.addRenderableWidget(Button.builder(
@@ -277,7 +288,7 @@ public class VeinMinerConfigScreen extends Screen {
 
 		if (this.errorMessage != null) {
 			extractor.centeredText(this.font, this.errorMessage, centerX,
-					contentTop + 174, ERROR_COLOR);
+					contentTop + 198, ERROR_COLOR);
 		}
 
 		// 让 Screen 绘制所有子控件（输入框、按钮）。
