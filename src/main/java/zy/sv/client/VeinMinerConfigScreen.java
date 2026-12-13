@@ -21,12 +21,12 @@ import zy.sv.network.VeinMineConfigPayload;
  *     <li>是否绘制方块描边；</li>
  *     <li>破坏原木后是否让树叶快速腐烂；</li>
  *     <li>是否开启斧头连锁去皮；</li>
- *     <li>连锁成熟农作物并种植（开发中的占位按钮）；</li>
  *     <li>区域模式的大小（3x3、5x5、9x9）。</li>
  * </ul>
  *
- * <p>点击保存后会写入本地配置文件；如果连接了装有本模组的服务器，
- * 还会把新配置发送给服务端，由服务端保存并广播给所有玩家（全局生效）。</p>
+ * <p>点击保存后：单机、局域网主机或服务端未安装本模组时，写入本地配置文件；
+ * 连接的是装有本模组的多人服务器时，只把新配置发送给服务端，由服务端保存并
+ * 广播给所有玩家（全局生效），不修改客户端本地文件。</p>
  */
 public class VeinMinerConfigScreen extends Screen {
 	private static final int WIDGET_HEIGHT = 20;
@@ -237,7 +237,7 @@ public class VeinMinerConfigScreen extends Screen {
 		return VeinMinerConfig.DEFAULT_AREA_SIZE;
 	}
 
-	/** 校验输入、保存全部配置并同步给服务端。 */
+	/** 校验输入、保存或发送全部配置。 */
 	private void save() {
 		String text = this.maxBlocksBox.getValue().trim();
 		int value;
@@ -254,12 +254,24 @@ public class VeinMinerConfigScreen extends Screen {
 			return;
 		}
 
+		boolean serverHasMod = ClientPlayNetworking.canSend(VeinMineConfigPayload.TYPE);
+
+		// 连接的是装有本模组的多人服务器时，服务端是权威方：只发送意图，
+		// 不写本地文件。非服主的修改即使被服务端拒绝，也不会污染本地配置。
+		if (serverHasMod && !this.minecraft.hasSingleplayerServer()) {
+			ClientPlayNetworking.send(new VeinMineConfigPayload(
+					value, this.mergeDropsValue, this.outlineValue, this.areaSizeValue,
+					this.leafDecayValue, this.axeStripValue));
+			this.onClose();
+			return;
+		}
+
+		// 单机、局域网主机，或服务端没有安装本模组：本地保存。
 		int applied = VeinMinerConfig.setConfig(value, this.mergeDropsValue, this.outlineValue,
 				this.areaSizeValue, this.leafDecayValue, this.axeStripValue);
 
-		// 连接到装有本模组的服务器时，把新配置交给服务端，
-		// 由服务端保存并广播给所有玩家，实现全局生效。
-		if (ClientPlayNetworking.canSend(VeinMineConfigPayload.TYPE)) {
+		// 单机/局域网主机同时装有本模组时，再同步给服务端，由它广播给其他玩家。
+		if (serverHasMod) {
 			ClientPlayNetworking.send(new VeinMineConfigPayload(
 					applied, VeinMinerConfig.isMergeDrops(),
 					VeinMinerConfig.isOutlineEnabled(), VeinMinerConfig.getAreaSize(),

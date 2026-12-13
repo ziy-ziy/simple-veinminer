@@ -46,7 +46,7 @@ public final class VeinMinerState {
 		state.face = face;
 	}
 
-	/** @return 如果该玩家已开启连锁采集模式则返回 true */
+	/** @return 如果该玩家正按住连锁采集键则返回 true */
 	public static boolean isEnabled(ServerPlayer player) {
 		PlayerState state = PLAYERS.get(player.getUUID());
 		return state != null && state.enabled;

@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -80,7 +81,7 @@ public final class VeinOutline {
 			}
 
 			// 返回 false：取消原版对准星方块的黑色描边，
-			// 避免它和上面绘制的琥珀色描边重叠。
+			// 避免它和上面绘制的青色描边重叠。
 			return false;
 		});
 	}
@@ -228,13 +229,39 @@ public final class VeinOutline {
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
 				.withCull(false)
 				.withVertexFormat(DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH, VertexFormat.Mode.LINES)
-				// ALWAYS_PASS：无论深度缓冲里有什么都绘制，实现"透过方块可见"；
+				// ALWAYS_PASS：无论深度缓冲里有什么都绘制，实现“透过方块可见”；
 				// writeDepth = false：描边不污染深度缓冲。
 				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
 				.build();
 
+		registerIrisPipeline(pipeline);
+
 		return RenderType.create("simple_veinminer:outline",
 				RenderSetup.builder(pipeline).createRenderSetup());
+	}
+
+	/**
+	 * 有 Iris 光影时，把管线登记到它的着色器映射中。
+	 *
+	 * <p>Iris 只绘制自己认识的管线，未登记的管线在光影下会被直接跳过。
+	 * 通过公开 API 把管线对应到 {@code IrisProgram.LINES}；使用反射调用，
+	 * 避免把 Iris 变成必需依赖。</p>
+	 */
+	private static void registerIrisPipeline(RenderPipeline pipeline) {
+		if (!FabricLoader.getInstance().isModLoaded("iris")) {
+			return;
+		}
+
+		try {
+			Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+			Class<?> programClass = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
+			Object api = apiClass.getMethod("getInstance").invoke(null);
+			Object lines = programClass.getField("LINES").get(null);
+			apiClass.getMethod("assignPipeline", RenderPipeline.class, programClass)
+					.invoke(api, pipeline, lines);
+		} catch (ReflectiveOperationException | LinkageError ignored) {
+			// Iris 版本过旧、没有这个 API 时退回普通渲染（光影下描边可能不显示）。
+		}
 	}
 
 	/** 一条矿脉外轮廓线段（世界坐标）。 */

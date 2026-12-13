@@ -158,12 +158,7 @@ public final class VeinMinerConfig {
 	 */
 	public static synchronized int setConfig(int newMaxBlocks, boolean newMergeDrops, boolean newOutline,
 			int newAreaSize, boolean newFastLeafDecay, boolean newAxeStrip) {
-		maxBlocks = clamp(newMaxBlocks);
-		mergeDrops = newMergeDrops;
-		outline = newOutline;
-		areaSize = sanitizeAreaSize(newAreaSize);
-		fastLeafDecay = newFastLeafDecay;
-		axeStrip = newAxeStrip;
+		apply(newMaxBlocks, newMergeDrops, newOutline, newAreaSize, newFastLeafDecay, newAxeStrip);
 		save();
 		return maxBlocks;
 	}
@@ -175,6 +170,12 @@ public final class VeinMinerConfig {
 	 * 把别的服务器的设置留在自己电脑上。</p>
 	 */
 	public static synchronized void applySyncedConfig(int newMaxBlocks, boolean newMergeDrops, boolean newOutline,
+			int newAreaSize, boolean newFastLeafDecay, boolean newAxeStrip) {
+		apply(newMaxBlocks, newMergeDrops, newOutline, newAreaSize, newFastLeafDecay, newAxeStrip);
+	}
+
+	/** 把一组新值写入内存中的配置（调用者负责持久化与同步）。 */
+	private static void apply(int newMaxBlocks, boolean newMergeDrops, boolean newOutline,
 			int newAreaSize, boolean newFastLeafDecay, boolean newAxeStrip) {
 		maxBlocks = clamp(newMaxBlocks);
 		mergeDrops = newMergeDrops;

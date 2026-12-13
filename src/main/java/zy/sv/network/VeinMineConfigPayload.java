@@ -13,7 +13,7 @@ import zy.sv.SimpleVeinminer;
  * <ul>
  *     <li>客户端 -&gt; 服务端：玩家在配置界面点击保存时发送新配置；</li>
  *     <li>服务端 -&gt; 客户端：玩家加入时、或配置被修改后广播，
- *         客户端据此更新预览上限和区域大小。</li>
+ *         客户端据此更新本地设置（描边开关、预览上限和区域大小等）。</li>
  * </ul>
  */
 public record VeinMineConfigPayload(int maxBlocks, boolean mergeDrops, boolean outline, int areaSize,

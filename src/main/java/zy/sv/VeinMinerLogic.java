@@ -1,11 +1,7 @@
 package zy.sv;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.PriorityQueue;
-import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,8 +19,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 服务端连锁采集逻辑。
  *
- * <p>连锁采集由玩家在开启模式后手动挖掉一个方块触发。此时起始方块已经消失，
- * 因此从它周围开始搜索同种方块，并用与原版左键挖掘相同的流程把它们全部挖掉。</p>
+ * <p>连锁采集由玩家在按住连锁采集键时手动挖掉一个方块触发。此时起始方块已经消失，
+ * 因此从它周围开始搜索需要连锁挖掉的方块，并用与原版左键挖掘相同的流程把它们全部挖掉。</p>
  */
 public final class VeinMinerLogic {
 	private VeinMinerLogic() {
@@ -61,7 +57,8 @@ public final class VeinMinerLogic {
 		// 客户端会同步准星所指的面；万一没有收到，就按玩家的相对位置估算一个。
 		Direction aimedFace = face != null ? face : faceTowardPlayer(player, origin);
 
-		List<BlockPos> vein = collectVein(level, origin, targetBlock, mode, aimedFace);
+		// 与客户端预览共用同一套收集逻辑，服务端不把已挖掉的起始方块计入结果。
+		List<BlockPos> vein = VeinCollector.collect(level, origin, targetBlock, aimedFace, mode, false);
 		if (vein.isEmpty()) {
 			return minedLogs;
 		}
@@ -111,8 +108,8 @@ public final class VeinMinerLogic {
 	/**
 	 * 判断收集到的方块现在是否仍适合挖掉。
 	 *
-	 * <p>默认模式只挖与起始方块相同的方块；区域和直线模式会挖掉
-	 * 范围内的所有方块（空气、液体和不可破坏的方块仍然跳过）。</p>
+	 * <p>默认模式只挖与起始方块同种（或同组）的方块；区域和直线模式
+	 * 不限制种类，但仍然跳过空气和液体。</p>
 	 */
 	private static boolean isMineableTarget(BlockState state, Block targetBlock, VeinMineMode mode) {
 		if (state.isAir() || state.liquid()) {
@@ -245,114 +242,6 @@ public final class VeinMinerLogic {
 		}
 	}
 
-	/** 根据挖掘模式收集需要额外连锁挖掉的方块。 */
-	private static List<BlockPos> collectVein(ServerLevel level, BlockPos origin, Block targetBlock,
-			VeinMineMode mode, Direction face) {
-		return switch (mode) {
-			case DEFAULT -> collectConnected(level, origin, targetBlock);
-			case AREA -> collectArea(level, origin, face);
-			case TUNNEL -> collectTunnel(level, origin, face);
-		};
-	}
-
-	/**
-	 * 区域模式：挖掉与准星所指的面平行的一层 N×N 方块。
-	 *
-	 * <p>N 在配置界面中选择（3、5、9）。例如准星对准方块顶面时，
-	 * 平面是水平的（XZ 方向）；对准侧面时，平面是竖直的。
-	 * 范围内的所有方块（不论种类）都会被挖掉；起始方块已由玩家
-	 * 手动挖掉，所以这里跳过它，其余方块以起始方块为中心对称展开。</p>
-	 */
-	private static List<BlockPos> collectArea(ServerLevel level, BlockPos origin, Direction face) {
-		// 额外连锁的上限 = 全局配置值 - 手动挖掉的 1 个。
-		int maxChainBlocks = Math.max(0, VeinMinerConfig.getMaxBlocks() - 1);
-		int size = VeinMinerConfig.getAreaSize();
-		int start = -(size / 2);
-		int end = start + size - 1;
-		List<BlockPos> result = new ArrayList<>(Math.min(size * size, maxChainBlocks));
-
-		if (maxChainBlocks <= 0) {
-			return result;
-		}
-
-		// 面法线的轴决定平面：另外两条轴构成 N×N 平面。
-		Direction.Axis axis = face.getAxis();
-
-		for (int a = start; a <= end; a++) {
-			for (int b = start; b <= end; b++) {
-				BlockPos pos = switch (axis) {
-					case X -> origin.offset(0, a, b);
-					case Y -> origin.offset(a, 0, b);
-					case Z -> origin.offset(a, b, 0);
-				};
-
-				// 起始方块现在是空气，会被下面的检查自动跳过。
-				if (pos.equals(origin)) {
-					continue;
-				}
-
-				if (!level.isLoaded(pos)) {
-					continue;
-				}
-
-				BlockState state = level.getBlockState(pos);
-
-				// 所有方块都挖：只跳过空气、液体和不可破坏的方块。
-				if (state.isAir() || state.liquid()
-						|| state.getDestroySpeed(level, pos) < 0.0F) {
-					continue;
-				}
-
-				result.add(pos);
-
-				if (result.size() >= maxChainBlocks) {
-					return result;
-				}
-			}
-		}
-
-		return result;
-	}
-
-	/**
-	 * 直线模式（1xN）：从准星所指的面沿法线向内挖一条直线。
-	 *
-	 * <p>挖掘方向是“准星所指的面”的反方向：例如对准方块顶面时向下方挖。
-	 * 直线长度包含手动挖掉的起始方块，因此最多额外挖
-	 * {@code 最多连锁方块数量 - 1} 个位置。直线范围内的所有方块
-	 * （不论种类）都会被挖掉；空气、液体和不可破坏的方块直接跳过
-	 * 并继续向内。</p>
-	 */
-	private static List<BlockPos> collectTunnel(ServerLevel level, BlockPos origin, Direction face) {
-		// 额外连锁的上限 = 全局配置值 - 手动挖掉的 1 个。
-		int maxChainBlocks = Math.max(0, VeinMinerConfig.getMaxBlocks() - 1);
-		List<BlockPos> result = new ArrayList<>(maxChainBlocks);
-
-		Direction direction = face.getOpposite();
-		BlockPos pos = origin;
-
-		for (int i = 0; i < maxChainBlocks; i++) {
-			pos = pos.relative(direction);
-
-			// 不强制加载区块；未加载的位置无法判断，直接停止。
-			if (!level.isLoaded(pos)) {
-				break;
-			}
-
-			BlockState state = level.getBlockState(pos);
-
-			// 空气、液体和不可破坏的方块无法挖掉，跳过它们继续前进。
-			if (state.isAir() || state.liquid()
-					|| state.getDestroySpeed(level, pos) < 0.0F) {
-				continue;
-			}
-
-			result.add(pos);
-		}
-
-		return result;
-	}
-
 	/**
 	 * 在没有收到客户端同步的准星面时，用玩家眼睛与方块中心的相对位置
 	 * 估算“朝向玩家的那一面”。
@@ -372,92 +261,5 @@ public final class VeinMinerLogic {
 		}
 
 		return delta.z >= 0.0 ? Direction.SOUTH : Direction.NORTH;
-	}
-
-	/**
-	 * 默认模式：收集与 {@code origin} 相连的同种方块（26 邻域连通）。
-	 * 其中草和花被视为同一个分组，可以互相连锁。
-	 *
-	 * <p>数量上限为配置中的 {@link VeinMinerConfig#getMaxBlocks()} 减 1：
-	 * 玩家手动挖掉的第一个方块已经占用了 1 个名额。</p>
-	 *
-	 * <p>搜索使用优先队列，按到起始方块的曼哈顿距离（|dx|+|dy|+|dz|）
-	 * 由近及远处理方块，因此挖出来的空间会呈菱形（八面体）向外扩展，
-	 * 而不是 BFS 按切比雪夫距离扩展出的立方体。</p>
-	 *
-	 * <p>起始方块本身已经是空气，所以搜索时以它周围的方块作为起点，
-	 * 而不是起始方块本身。</p>
-	 */
-	private static List<BlockPos> collectConnected(ServerLevel level, BlockPos origin, Block targetBlock) {
-		// 额外连锁的上限 = 全局配置值 - 手动挖掉的 1 个。
-		int maxChainBlocks = Math.max(0, VeinMinerConfig.getMaxBlocks() - 1);
-
-		List<BlockPos> vein = new ArrayList<>();
-		Set<BlockPos> seen = new HashSet<>();
-
-		// 距离相同时按坐标排序，保证每次结果稳定。
-		Comparator<BlockPos> nearestFirst = Comparator
-				.comparingInt((BlockPos pos) -> manhattanDistance(origin, pos))
-				.thenComparingInt(BlockPos::getY)
-				.thenComparingInt(BlockPos::getZ)
-				.thenComparingInt(BlockPos::getX);
-		PriorityQueue<BlockPos> queue = new PriorityQueue<>(nearestFirst);
-
-		// 以起始方块周围的整个 3x3x3 区域作为搜索起点
-		// （起始方块是空气，轮询到时会自动跳过）。
-		for (int dx = -1; dx <= 1; dx++) {
-			for (int dy = -1; dy <= 1; dy++) {
-				for (int dz = -1; dz <= 1; dz++) {
-					BlockPos neighbor = origin.offset(dx, dy, dz);
-
-					if (seen.add(neighbor)) {
-						queue.add(neighbor);
-					}
-				}
-			}
-		}
-
-		while (!queue.isEmpty() && vein.size() < maxChainBlocks) {
-			BlockPos pos = queue.poll();
-
-			// 不要强制加载区块；未加载的方块不可能属于这条矿脉。
-			if (!level.isLoaded(pos)) {
-				continue;
-			}
-
-			BlockState state = level.getBlockState(pos);
-
-			if (state.isAir() || !VeinBlockGroups.isSameGroup(targetBlock, state.getBlock())) {
-				continue;
-			}
-
-			// 找到同种（或同分组）方块：记录下来，并以它为中心继续向外搜索。
-			vein.add(pos);
-
-			for (int dx = -1; dx <= 1; dx++) {
-				for (int dy = -1; dy <= 1; dy++) {
-					for (int dz = -1; dz <= 1; dz++) {
-						if (dx == 0 && dy == 0 && dz == 0) {
-							continue;
-						}
-
-						BlockPos neighbor = pos.offset(dx, dy, dz);
-
-						if (seen.add(neighbor)) {
-							queue.add(neighbor);
-						}
-					}
-				}
-			}
-		}
-
-		return vein;
-	}
-
-	/** 两个方块位置之间的曼哈顿距离（|dx| + |dy| + |dz|）。 */
-	private static int manhattanDistance(BlockPos from, BlockPos to) {
-		return Math.abs(to.getX() - from.getX())
-				+ Math.abs(to.getY() - from.getY())
-				+ Math.abs(to.getZ() - from.getZ());
 	}
 }

@@ -185,6 +185,9 @@ public final class FastLeafDecay {
 				BlockPos neighbor = node.pos().relative(direction);
 
 				if (!level.isLoaded(neighbor)) {
+					// 未加载的区域里可能还有支撑的原木，保守地视为仍然有支撑，
+					// 避免在区块边界误删整片树冠。
+					supported = true;
 					continue;
 				}
 

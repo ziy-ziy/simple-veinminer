@@ -30,9 +30,6 @@ import zy.sv.network.VeinMineModePayload;
 public class SimpleVeinminer implements ModInitializer {
 	public static final String MOD_ID = "simple-veinminer";
 
-	// 这个 logger 用于向控制台和日志文件输出文本。
-	// 最佳实践是使用模组 id 作为 logger 名称，
-	// 这样就能清楚地知道是哪个模组输出的信息、警告和错误。
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	@Override
@@ -51,7 +48,8 @@ public class SimpleVeinminer implements ModInitializer {
 		// ------------------------------------------------------------------
 		// 网络通信
 		// ------------------------------------------------------------------
-		// C2S（客户端 -> 服务端）：客户端告诉服务端连锁采集模式是开还是关。
+		// C2S（客户端 -> 服务端）：客户端告诉服务端是否按住连锁采集键，
+		// 以及当前的挖掘模式和准星面。
 		PayloadTypeRegistry.serverboundPlay().register(VeinMineModePayload.TYPE, VeinMineModePayload.CODEC);
 		// 配置同步：两个方向都要注册（C2S 保存修改，S2C 同步当前值）。
 		PayloadTypeRegistry.serverboundPlay().register(VeinMineConfigPayload.TYPE, VeinMineConfigPayload.CODEC);

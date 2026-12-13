@@ -12,7 +12,7 @@ import zy.sv.SimpleVeinminer;
  * <p>包含三项信息：</p>
  * <ul>
  *     <li>是否按住连锁采集键；</li>
- *     <li>当前挖掘模式（默认 / 3x3 / 1xN）；</li>
+ *     <li>当前挖掘模式（默认 / 区域 / 1xN）；</li>
  *     <li>准星所指方块的面（用于决定挖掘方向），没有瞄准方块时为 -1。</li>
  * </ul>
  *
@@ -27,7 +27,7 @@ public record VeinMineModePayload(boolean enabled, int mode, int face) implement
 	public static final CustomPacketPayload.Type<VeinMineModePayload> TYPE =
 			new CustomPacketPayload.Type<>(SimpleVeinminer.id("veinmine_mode"));
 
-	// 线上依次传输：是否开启（boolean）、模式编号（varint）、面编号（byte）。
+	// 线上依次传输：是否按住（boolean）、模式编号（varint）、面编号（byte）。
 	public static final StreamCodec<FriendlyByteBuf, VeinMineModePayload> CODEC =
 			CustomPacketPayload.codec(VeinMineModePayload::write, VeinMineModePayload::read);
 

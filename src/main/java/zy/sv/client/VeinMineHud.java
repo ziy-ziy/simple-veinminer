@@ -12,7 +12,7 @@ import zy.sv.VeinMinerConfig;
 /**
  * 绘制在准星正下方的 HUD 文字。
  *
- * <p>按住“~”并瞄准方块时，显示当前挖掘模式和“可挖掘 x 个方块”。</p>
+ * <p>按住连锁采集键并瞄准方块时，显示当前挖掘模式和“可挖掘 x 个方块”。</p>
  */
 public final class VeinMineHud implements HudElement {
 	private static final int TEXT_COLOR = 0xFFFFD54F; // 琥珀色

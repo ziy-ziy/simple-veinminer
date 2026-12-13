@@ -38,10 +38,7 @@ public class SimpleVeinminerClient implements ClientModInitializer {
 			new KeyMapping("key.simple-veinminer.veinmine", InputConstants.Type.KEYSYM,
 					GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY));
 
-	/**
-	 * 上一次发送给服务端的状态。连锁采集只在按住按键时生效，
-	 * 因此每次按下/松开、切换模式或准星面发生变化时都会同步一次。
-	 */
+	/** 上一次同步给服务端的按键状态。 */
 	private static boolean veinMineActive;
 
 	/** 当前挖掘模式；按住按键时用鼠标滚轮切换。 */
@@ -75,7 +72,7 @@ public class SimpleVeinminerClient implements ClientModInitializer {
 					.then(ClientCommands.literal("config").executes(openConfig)));
 		});
 
-		// 服务端同步当前配置（玩家加入或配置被修改后），更新本地预览与区域大小判断。
+		// 服务端同步当前配置（玩家加入或配置被修改后），更新本地设置。
 		ClientPlayNetworking.registerGlobalReceiver(VeinMineConfigPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> VeinMinerConfig.applySyncedConfig(
 						payload.maxBlocks(), payload.mergeDrops(), payload.outline(),
@@ -124,7 +121,7 @@ public class SimpleVeinminerClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new VeinMineModePayload(pressed, sentMode, faceId));
 			}
 
-			// 按住按键期间刷新“可挖掘 X 个方块”的预览。
+			// 更新“可挖掘 X 个方块”的预览；没按住按键时会自动清除。
 			updatePreview(client, pressed);
 		});
 
